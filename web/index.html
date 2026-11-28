@@ -1,0 +1,399 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root { --pvw: #1E9E4A; --pgm: #D7332D; }
+      body { padding: 24px; }
+      section { display: flex; flex-direction: column; gap: 16px; max-width: 1600px; }
+      header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+      h2 { margin: 0; font-size: 18px; }
+      .device { font: 14px var(--rcs-mono); color: var(--rcs-muted); }
+      .grow { flex: 1; }
+      p, .note { margin: 0; color: var(--rcs-muted); font-size: 15px; line-height: 1.5; }
+      .card { border: 1px solid var(--rcs-border); border-radius: 14px; background: var(--rcs-surface); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+      .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .good { color: var(--rcs-ok); } .bad { color: var(--rcs-error); } .dim { color: var(--rcs-muted); }
+      input[type=text], input[type=number] { min-height: 44px; border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-bg); color: var(--rcs-text);
+        padding: 0 12px; font: 16px var(--rcs-font); min-width: 0; box-sizing: border-box; width: 100%; }
+      input:focus { outline: 2px solid var(--rcs-accent); border-color: transparent; }
+      label.f { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--rcs-muted); }
+      .toggle { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--rcs-text); }
+      table { width: 100%; border-collapse: collapse; }
+      th { text-align: left; font-size: 13px; font-weight: 600; color: var(--rcs-muted); padding: 8px; border-bottom: 1px solid var(--rcs-border); white-space: nowrap; }
+      td { padding: 8px; border-bottom: 1px solid var(--rcs-border); font-size: 15px; }
+      td.mono { font-family: var(--rcs-mono); color: var(--rcs-muted); white-space: nowrap; }
+      td.t { font-weight: 600; }
+      tr.pgm td:first-child { box-shadow: inset 4px 0 var(--pgm); } tr.pvw td:first-child { box-shadow: inset 4px 0 var(--pvw); }
+      tr.pgm { background: color-mix(in srgb, var(--pgm) 10%, transparent); } tr.pvw { background: color-mix(in srgb, var(--pvw) 10%, transparent); }
+      .tag { font: 800 11px var(--rcs-font); letter-spacing: 0.1em; }
+      .tag.pgm { color: var(--pgm); } .tag.pvw { color: var(--pvw); }
+      .scrollx { overflow-x: auto; }
+      .small { min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--rcs-border); background: var(--rcs-bg); color: var(--rcs-text); font: 600 14px var(--rcs-font); cursor: pointer; white-space: nowrap; }
+      .small:disabled { opacity: 0.35; cursor: default; }
+      .small.muted { border-color: var(--rcs-error); color: var(--rcs-error); }
+
+      .comps { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .comps button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); color: var(--rcs-text);
+        font: 600 15px var(--rcs-font); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+      .comps button[aria-pressed=true] { border-color: var(--rcs-accent); color: var(--rcs-accent); }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rcs-error); flex: none; display: inline-block; }
+      .dot.ok { background: var(--rcs-ok); }
+
+      .buses { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; margin-bottom: 16px; }
+      .buses .bus { flex: 1 1 220px; }
+      .bus { padding: 10px 16px; border-radius: 12px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); min-width: 0; }
+      .bus .k { font: 700 12px var(--rcs-font); letter-spacing: 0.1em; color: var(--c); }
+      .bus .v { font: 700 20px var(--rcs-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bus.pvw { --c: var(--pvw); } .bus.pgm { --c: var(--pgm); }
+      .acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .act { min-height: 56px; min-width: 110px; border-radius: 12px; border: 1px solid var(--rcs-border); font: 800 19px var(--rcs-font); letter-spacing: 0.06em; cursor: pointer;
+        background: var(--rcs-surface); color: var(--rcs-text); }
+      .act.fade { background: var(--rcs-accent); color: var(--rcs-on-accent, #16181C); border-color: transparent; }
+      .act.on { border: 2px solid var(--pgm); background: color-mix(in srgb, var(--pgm) 24%, var(--rcs-surface)); }
+      .act:disabled { opacity: 0.35; cursor: default; }
+
+      .outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+      .out.live { border: 2px solid var(--pgm); background: color-mix(in srgb, var(--pgm) 10%, var(--rcs-surface)); }
+      .out.pv { border: 2px solid var(--pvw); }
+      .out .top { display: flex; align-items: center; gap: 10px; }
+      .out .nm { font: 700 18px var(--rcs-font); }
+      .out .st { margin-left: auto; font: 800 12px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-muted); }
+      .out.live .st { color: var(--pgm); } .out.pv .st { color: var(--pvw); }
+      .out .big { font: 600 22px var(--rcs-mono); overflow-wrap: anywhere; }
+
+      .strips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 10px; }
+      .astrip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 12px 14px; }
+      .astrip .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .astrip .meta { font: 13px var(--rcs-mono); color: var(--rcs-muted); }
+      .hm { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; }
+      .hm .m { height: 8px; border-radius: 4px; background: var(--rcs-bg); border: 1px solid var(--rcs-border); overflow: hidden; }
+      .hm .m i { display: block; height: 100%; background: linear-gradient(to right, #1E9E4A 0%, #1E9E4A 70%, #E8A317 85%, #D7332D 100%); background-size: var(--w, 300px) 100%; }
+
+      .setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
+      .clist { display: flex; flex-direction: column; gap: 8px; }
+      .citem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--rcs-border); border-radius: 10px; background: var(--rcs-bg); }
+      .citem .h { font: 13px var(--rcs-mono); color: var(--rcs-muted); }
+      .citem .e { grid-column: 2 / -1; font-size: 13px; color: var(--rcs-error); }
+      .citem .e.ok { color: var(--rcs-muted); }
+      .citem input { min-height: 36px; }
+      dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; font-size: 15px; }
+      dt { color: var(--rcs-muted); }
+      dd { margin: 0; font-family: var(--rcs-mono); overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <!-- The web view's pages. Everything shown is read from vMix; functions go out only on a button press
+         here, after a confirmation for anything that changes program or an output, with Allow controls on. -->
+    <header>
+      <span class="device" id="device"></span>
+      <rcs-status id="status" connection="disconnected"></rcs-status>
+    </header>
+    <div class="comps" id="comps" hidden></div>
+
+    <div id="offline" class="card" style="margin-bottom: 16px" hidden><p id="offlineText"></p></div>
+
+    <div class="buses" id="buses" hidden>
+      <div class="bus pvw"><div class="k">PREVIEW</div><div class="v" id="pvwName"></div></div>
+      <div class="bus pgm"><div class="k">PROGRAM</div><div class="v" id="pgmName"></div></div>
+      <div class="acts"><button class="act" id="ftb">FTB</button><button class="act" id="cut">CUT</button><button class="act fade" id="fade">FADE</button></div>
+    </div>
+
+    <section id="page-inputs">
+      <p id="inputNote"></p>
+      <div class="card scrollx">
+        <table>
+          <thead><tr><th>#</th><th>Input</th><th>Type</th><th>Tally</th><th>Clip</th><th>Audio</th><th></th></tr></thead>
+          <tbody id="inputs"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="page-outputs" hidden>
+      <p>Recording, streaming and the other outputs, the four overlays and fade to black, read from vMix. Every Start, Stop, On and Off asks first.</p>
+      <div class="outs" id="outs"></div>
+    </section>
+
+    <section id="page-audio" hidden>
+      <p>Master, buses and every input with audio. Levels are peaks from vMix, read with everything else (once a second by default). Mute and unmute act at once.</p>
+      <h2>Buses</h2>
+      <div class="strips" id="buslist"></div>
+      <h2>Inputs</h2>
+      <div class="strips" id="inlist"></div>
+    </section>
+
+    <section id="page-setup" hidden>
+      <div class="setup">
+        <div class="card">
+          <h2>vMix computers</h2>
+          <div class="clist" id="clist"></div>
+          <label class="f">Address<input type="text" id="host" placeholder="192.168.1.20" autocomplete="off" /></label>
+          <div class="row" style="flex-wrap: nowrap">
+            <label class="f" style="flex: 1">TCP API port<input type="number" id="port" min="1" max="65535" placeholder="8099" /></label>
+            <label class="f" style="flex: 2">Name<input type="text" id="label" maxlength="40" placeholder="Main vMix" autocomplete="off" /></label>
+          </div>
+          <div class="row"><rcs-button id="add" variant="primary" size="small">Add</rcs-button><rcs-button id="reconnect" size="small">Reconnect all</rcs-button></div>
+          <p>Up to four. The module talks to vMix's TCP API (port 8099, on whenever vMix runs; Settings › Web Controller). It reads everything on connect and asks for tally and changes to be pushed. It sends nothing until you use a control.</p>
+        </div>
+        <div class="card">
+          <h2>Controls</h2>
+          <label class="toggle"><rcs-toggle id="allow" label="Allow controls"></rcs-toggle>Allow controls</label>
+          <p>Off: the module only reads. On: input keys and Preview buttons put an input on preview, FADE and CUT (a hold on the key) switch, and fade to black, overlays and outputs need a second press on the keys and panel, or a yes here.</p>
+          <label class="f">FADE time, ms (0 uses vMix's own)<input type="number" id="fadeMs" min="0" max="10000" step="50" /></label>
+          <label class="f">Read everything every, ms<input type="number" id="readMs" min="250" max="5000" step="250" /></label>
+          <div class="row"><rcs-button id="saveTimes" variant="primary" size="small">Save</rcs-button></div>
+          <p>Tally and changes arrive straight away either way. Reading the whole document loads vMix on a large show; slow it down if vMix gets busy.</p>
+        </div>
+        <div class="card">
+          <h2 id="infoTitle">vMix</h2>
+          <dl id="info"></dl>
+        </div>
+      </div>
+    </section>
+
+    <rcs-dialog id="confirm">
+      <span id="confirmText"></span>
+      <div slot="buttons">
+        <rcs-button id="no">Cancel</rcs-button>
+        <rcs-button id="yes" variant="danger">OK</rcs-button>
+      </div>
+    </rcs-dialog>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const PAGES = ['inputs', 'outputs', 'audio', 'setup'];
+      let page = 'inputs';
+      let s = null;
+      let onYes = null;
+
+      function el(tag, attrs = {}, text) {
+        const e = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === true) e.setAttribute(k, '');
+          else if (v !== false && v != null) e.setAttribute(k, String(v));
+        }
+        if (text != null) e.textContent = text;
+        return e;
+      }
+      const clock = (ms) => {
+        const t = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = String(t % 60).padStart(2, '0');
+        return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+      };
+      const db = (v) => (v === null ? '−∞' : v.toFixed(1));
+      const controls = () => !!s?.config.allowControls;
+      function ask(text, label, variant, fn) {
+        $('confirmText').textContent = text;
+        $('yes').textContent = label;
+        $('yes').setAttribute('variant', variant);
+        onYes = fn;
+        $('confirm').show();
+      }
+      $('no').onclick = () => $('confirm').close();
+      $('yes').onclick = () => {
+        $('confirm').close();
+        onYes?.();
+      };
+      const control = (m) => rcs.send({ type: 'control', from: 'web', id: s.current, ...m });
+
+      function drawInputs(x) {
+        $('inputNote').textContent = (controls() ? 'Preview puts an input on preview at once; FADE and CUT above ask first.' : 'Controls are off: turn on Allow controls on the Setup page to switch.') + (x.inputCount > x.inputs.length ? ` The first ${x.inputs.length} of ${x.inputCount} inputs are shown.` : '');
+        $('inputs').replaceChildren(
+          ...x.inputs.map((i) => {
+            const tr = el('tr', { class: i.tally === 'program' ? 'pgm' : i.tally === 'preview' ? 'pvw' : '' });
+            const tally = el('td');
+            if (i.tally !== 'off') tally.append(el('span', { class: 'tag ' + (i.tally === 'program' ? 'pgm' : 'pvw') }, i.tally === 'program' ? 'PROGRAM' : 'PREVIEW'));
+            const clip = i.duration > 0 ? `${i.state === 'Running' ? '▶' : '❚❚'} ${clock(i.position)} / ${clock(i.duration)}${i.loop ? ' ⟳' : ''}` : '';
+            const audio = i.audio ? `${i.audio.muted ? 'muted' : `${i.audio.volume}%`} · ${i.audio.buses.join(' ') || 'no bus'}` : '';
+            const btn = el('td');
+            const b = el('button', { class: 'small', disabled: !controls() || i.number === x.preview }, 'Preview');
+            b.onclick = () => control({ action: 'preview', input: i.key });
+            btn.append(b);
+            tr.append(el('td', { class: 'mono' }, String(i.number)), el('td', { class: 't' }, i.title), el('td', { class: 'mono' }, i.type), tally, el('td', { class: 'mono' }, clip), el('td', { class: i.audio?.muted ? 'mono bad' : 'mono' }, audio), btn);
+            return tr;
+          })
+        );
+      }
+
+      function out(name, state, big, sm, cls, label, onClick) {
+        const c = el('div', { class: 'card out ' + cls });
+        const top = el('div', { class: 'top' });
+        top.append(el('span', { class: 'nm' }, name), el('span', { class: 'st' }, state));
+        c.append(top, el('span', { class: 'big' }, big));
+        if (sm) c.append(el('p', {}, sm));
+        if (label) {
+          const row = el('div', { class: 'row' });
+          const b = el('rcs-button', { size: 'small', variant: cls === 'live' ? 'danger' : 'secondary', disabled: !controls() }, label);
+          b.addEventListener('click', onClick);
+          row.append(b);
+          c.append(row);
+        }
+        return c;
+      }
+
+      function drawOutputs(x) {
+        const outputs = [
+          ['recording', 'Recording', x.recording, x.recording ? clock(x.recordingSeconds * 1000) : '—', 'RECORDING'],
+          ['streaming', 'Streaming', x.streaming, x.streaming ? 'Live' : '—', 'ON AIR'],
+          ['external', 'External output', x.external, x.external ? 'Running' : '—', 'ON'],
+          ['multicorder', 'MultiCorder', x.multiCorder, x.multiCorder ? 'Running' : '—', 'RECORDING']
+        ];
+        const cards = outputs.map(([what, name, on, big, st]) => {
+          const sm = what === 'streaming' && x.streams.length ? `Streams: ${x.streams.map((v, n) => `${n + 1} ${v ? 'on' : 'off'}`).join(', ')}. Stop stops them all.` : '';
+          const verb = on ? 'Stop' : 'Start';
+          return out(name, on ? st : 'OFF', big, sm, on ? 'live' : '', verb, () => ask(`${verb} ${name.toLowerCase()} on ${s.computer.name}?`, verb, on ? 'danger' : 'primary', () => control({ action: 'output', what, on: !on })));
+        });
+        for (const o of x.overlays) {
+          const on = o.input !== null;
+          const pvw = x.previewTitle || 'the preview input';
+          cards.push(
+            out(`Overlay ${o.number}`, on ? (o.preview ? 'PREVIEW' : 'ON AIR') : 'OFF', on ? o.title : '—', on ? `Input ${o.input}` : `On puts ${pvw} on overlay ${o.number}.`, on ? (o.preview ? 'pv' : 'live') : '', on ? 'Off' : 'On', () =>
+              ask(on ? `Take ${o.title} off overlay ${o.number}?` : `Put ${pvw} on overlay ${o.number}, on air?`, on ? 'Off' : 'On', on ? 'danger' : 'primary', () => control({ action: 'overlay', n: o.number, on: !on }))
+            )
+          );
+        }
+        cards.push(
+          out('Fade to black', x.fadeToBlack ? 'BLACK' : 'OFF', x.fadeToBlack ? 'Output is black' : '—', '', x.fadeToBlack ? 'live' : '', x.fadeToBlack ? 'Fade up' : 'Fade to black', () => askFtb(x))
+        );
+        $('outs').replaceChildren(...cards);
+      }
+
+      function hmeter(v) {
+        const m = el('div', { class: 'm' });
+        const i = el('i');
+        i.style.width = (v === null ? 0 : Math.max(0, Math.min(100, ((v + 60) / 60) * 100))).toFixed(1) + '%';
+        m.append(i);
+        return m;
+      }
+
+      function astrip(name, meta, vol, f1, f2, muted, target) {
+        const c = el('div', { class: 'card astrip' });
+        const left = el('div');
+        const peak = Math.max(f1 ?? -Infinity, f2 ?? -Infinity);
+        left.append(el('div', { class: 'nm' }, name), el('div', { class: 'meta' }, `${meta}${meta ? ' · ' : ''}${vol}% · ${db(Number.isFinite(peak) ? peak : null)} dB`));
+        const b = el('button', { class: 'small' + (muted ? ' muted' : ''), disabled: !controls() }, muted ? 'Muted' : 'Mute');
+        b.onclick = () => control({ action: 'mute', target, muted: !muted });
+        const hm = el('div', { class: 'hm' });
+        hm.append(hmeter(f1), hmeter(f2));
+        c.append(left, b, hm);
+        return c;
+      }
+
+      function drawAudio(x) {
+        $('buslist').replaceChildren(...x.buses.map((b) => astrip(b.id === 'master' ? 'Master' : `Bus ${b.name}`, '', b.volume, b.f1, b.f2, b.muted, b.id)));
+        const ins = x.inputs.filter((i) => i.audio);
+        $('inlist').replaceChildren(...ins.map((i) => astrip(i.title, `${i.number} · ${i.audio.buses.join(' ') || 'no bus'}`, i.audio.volume, i.audio.f1, i.audio.f2, i.audio.muted, i.key)));
+        if (!ins.length) $('inlist').replaceChildren(el('p', {}, 'No input carries audio.'));
+        for (const m of document.querySelectorAll('.hm .m i')) m.style.setProperty('--w', m.parentElement.clientWidth + 'px');
+      }
+
+      function drawSetup(v) {
+        $('allow').checked = s.config.allowControls;
+        if (document.activeElement !== $('fadeMs')) $('fadeMs').value = String(s.config.fadeMs);
+        if (document.activeElement !== $('readMs')) $('readMs').value = String(s.config.readMs);
+        const focused = document.activeElement?.dataset?.id;
+        $('clist').replaceChildren(
+          ...s.computers.map((c) => {
+            const row = el('div', { class: 'citem' });
+            const name = el('input', { type: 'text', maxlength: 40, value: c.name === c.host ? '' : c.name, placeholder: c.host, 'aria-label': 'Name', 'data-id': c.id });
+            name.addEventListener('change', () => rcs.send({ type: 'edit', id: c.id, label: name.value }));
+            const rm = el('button', { class: 'small' }, 'Remove');
+            rm.onclick = () => ask(`Remove ${c.name} from the list? Nothing changes in vMix.`, 'Remove', 'danger', () => rcs.send({ type: 'remove', id: c.id }));
+            row.append(el('span', { class: 'dot' + (c.reachable ? ' ok' : '') }), name, el('span', { class: 'h' }, `${c.host}:${c.port}`), rm);
+            if (!c.reachable && c.lastError) row.append(el('span', { class: 'e' }, c.lastError));
+            else if (c.version) row.append(el('span', { class: 'e ok' }, `vMix ${c.edition} ${c.version} · ${c.inputs} inputs`));
+            return row;
+          })
+        );
+        if (focused) $('clist').querySelector(`[data-id="${focused}"]`)?.focus();
+        if (!s.computers.length) $('clist').replaceChildren(el('p', {}, 'None yet.'));
+        const x = v?.vmix;
+        $('infoTitle').textContent = v ? v.name : 'vMix';
+        const rows = [
+          ['Status', v ? (v.reachable ? 'Connected' : v.lastError || 'Connecting…') : '—'],
+          ['Address', v ? `${v.host}:${v.port}` : '—'],
+          ['vMix', x ? `${x.edition} ${x.version}` : '—'],
+          ['Show file', x?.preset || '—'],
+          ['Inputs', x ? String(x.inputCount) : '—'],
+          ['Transitions', x ? x.transitions.map((t) => `${t.number} ${t.effect} ${t.duration} ms`).join(', ') : '—'],
+          ['Playlist', x ? (x.playList ? 'running' : 'off') : '—'],
+          ['Fullscreen', x ? (x.fullscreen ? 'on' : 'off') : '—']
+        ];
+        $('info').replaceChildren(...rows.flatMap(([k, val]) => [el('dt', {}, k), el('dd', {}, val)]));
+      }
+
+      function askFtb(x) {
+        ask(x.fadeToBlack ? `Fade ${s.computer.name} up from black?` : `Fade ${s.computer.name} to black? Program goes black.`, x.fadeToBlack ? 'Fade up' : 'Fade to black', 'danger', () => control({ action: 'ftb' }));
+      }
+
+      function draw() {
+        if (!s) return;
+        for (const id of PAGES) $('page-' + id).hidden = id !== page;
+        const v = s.computer;
+        const x = v?.reachable ? v.vmix : null;
+        $('status').setAttribute('connection', v?.reachable ? 'connected' : s.computers.length ? 'connecting' : 'disconnected');
+        $('status').textContent = v?.reachable ? 'Connected' : '';
+        $('device').textContent = v ? `${v.name}${x ? ` · vMix ${x.edition} ${x.version}` : ''} · ${v.host}` : '';
+        $('comps').hidden = s.computers.length < 2;
+        $('comps').replaceChildren(
+          ...s.computers.map((c) => {
+            const b = el('button', { 'aria-pressed': String(c.id === s.current) });
+            b.append(el('span', { class: 'dot' + (c.reachable ? ' ok' : '') }), document.createTextNode(c.name));
+            b.onclick = () => rcs.send({ type: 'select', id: c.id });
+            return b;
+          })
+        );
+        const showOffline = !x && page !== 'setup';
+        $('offline').hidden = !showOffline;
+        $('offlineText').textContent = s.computers.length ? v?.lastError || 'Connecting to vMix…' : 'No vMix computer set. Add its address on the Setup page.';
+        $('buses').hidden = !x || page === 'setup' || page === 'audio';
+        if (x) {
+          $('pvwName').textContent = x.previewTitle || '—';
+          $('pgmName').textContent = x.activeTitle || '—';
+          $('ftb').textContent = x.fadeToBlack ? 'BLACK' : 'FTB';
+          $('ftb').className = 'act' + (x.fadeToBlack ? ' on' : '');
+        }
+        for (const b of ['ftb', 'cut', 'fade']) $(b).disabled = !controls() || s.busy;
+        if (showOffline) {
+          for (const id of PAGES) if (id !== 'setup') $('page-' + id).hidden = true;
+          return;
+        }
+        if (page === 'inputs') drawInputs(x);
+        if (page === 'outputs') drawOutputs(x);
+        if (page === 'audio') drawAudio(x);
+        if (page === 'setup') drawSetup(v);
+      }
+
+      function show(p) {
+        page = PAGES.includes(p) ? p : 'inputs';
+        draw();
+      }
+
+      $('fade').onclick = () => ask(`Fade ${s.computer.vmix.previewTitle || 'preview'} to program?`, 'FADE', 'primary', () => control({ action: 'fade' }));
+      $('cut').onclick = () => ask(`Cut ${s.computer.vmix.previewTitle || 'preview'} to program now?`, 'CUT', 'danger', () => control({ action: 'cut' }));
+      $('ftb').onclick = () => askFtb(s.computer.vmix);
+      $('add').onclick = () => {
+        const host = $('host').value.trim();
+        if (!host) return;
+        rcs.send({ type: 'add', host, port: $('port').value ? Number($('port').value) : 0, label: $('label').value });
+        $('host').value = $('port').value = $('label').value = '';
+      };
+      $('reconnect').onclick = () => rcs.send({ type: 'reconnect' });
+      $('saveTimes').onclick = () => {
+        rcs.send({ type: 'fade', ms: Number($('fadeMs').value) });
+        rcs.send({ type: 'read', ms: Number($('readMs').value) });
+      };
+      $('allow').addEventListener('change', (e) => rcs.send({ type: 'allow', on: e.detail }));
+
+      const info = await rcs.ready();
+      rcs.on('page', show);
+      rcs.on('message', (m) => {
+        if (m?.type !== 'snapshot') return;
+        s = m;
+        draw();
+      });
+      show(info.page);
+      rcs.send({ type: 'hello' });
+    </script>
+  </body>
+</html>

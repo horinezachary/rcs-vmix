@@ -2,7 +2,7 @@
 // commands only on an operator action with Allow controls on; arming; keys on 5×3 and larger decks.
 import { startTestModule, type TestModule } from '@rcs/module-sdk/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import mod, { KEY, LABEL_MAX, SUBLABEL_MAX, layout, type Config, type State } from '../src/index.js';
+import mod, { KEY, LABEL_MAX, SUBLABEL_MAX, keyLabel, layout, type Config, type State } from '../src/index.js';
 import { SimVmix } from '../src/sim/vmix.js';
 
 let sim: TestModule<State, Config> | null = null;
@@ -53,7 +53,7 @@ describe('module', () => {
 
   it('puts inputs on keys with tally, sends to preview, cuts on a hold and fades', async () => {
     await start();
-    expect(sim!.keys[0]).toMatchObject({ label: 'CAMERA 1 -', sublabel: 'PROGRAM', background: '#B3261E' });
+    expect(sim!.keys[0]).toMatchObject({ label: 'CAMERA 1', sublabel: 'PROGRAM', background: '#B3261E' });
     expect(sim!.keys[1]).toMatchObject({ sublabel: 'PREVIEW', background: '#1E7A3A' });
     expect(sim!.keys[KEY.inputs.at(-1)!]).toMatchObject({ label: 'MORE ▶', sublabel: '1 of 2' });
     expect(sim!.keys[KEY.overlays[0]!]).toMatchObject({ label: 'OVERLAY 1', sublabel: 'Logo bug.png', background: '#B3261E' });
@@ -109,7 +109,7 @@ describe('module', () => {
     await sim!.press(KEY.inputs.at(-1)!);
     expect(sim!.state.inputPage).toBe(1);
     // 8 inputs a page: inputs 9-12 on page 2
-    expect(sim!.keys[0]).toMatchObject({ label: 'SLIDES (PC' });
+    expect(sim!.keys[0]).toMatchObject({ label: 'SLIDES' });
     expect(sim!.keys[3]).toMatchObject({ label: 'BLACK' });
     expect(sim!.keys[4]?.label).toBeUndefined();
     await sim!.press(KEY.inputs.at(-1)!);
@@ -166,6 +166,14 @@ describe('module', () => {
     expect(sent()).toEqual([]);
   });
 
+  it('cuts titles to fit a key', () => {
+    expect(keyLabel('Camera 1 - Wide')).toBe('CAMERA 1');
+    expect(keyLabel('Logo bug.png')).toBe('LOGO BUG');
+    expect(keyLabel('Slides (PC-LAPTOP)')).toBe('SLIDES');
+    expect(keyLabel('Walk-in loop.mp4')).toBe('WALK-IN LOOP'); // cut to 10 when the face is fitted
+    expect(keyLabel('Lower third - Name.gtzip')).toBe('LOWER THIRD - NAME');
+  });
+
   it('lays out a larger deck', async () => {
     const L = layout({ columns: 8, rows: 4 });
     expect(L).toMatchObject({ ftb: 24, overlays: [25, 26, 27, 28], rec: 29, cut: 30, fade: 31 });
@@ -198,7 +206,7 @@ describe('module', () => {
       await until(() => sim!.keys[KEY.rec]?.label === 'OFFLINE');
       await sim!.sendUi({ type: 'remove', id });
       expect(sim!.state.computer).toBe('main');
-      await until(() => sim!.keys[0]?.label === 'CAMERA 1 -');
+      await until(() => sim!.keys[0]?.label === 'CAMERA 1');
     } finally {
       await other.close().catch(() => {});
     }

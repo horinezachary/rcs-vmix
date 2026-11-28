@@ -287,6 +287,19 @@ function fit(f: KeySetParams): KeySetParams {
   return { ...f, ...(f.label !== undefined ? { label: short(f.label, LABEL_MAX) } : {}), ...(f.sublabel !== undefined ? { sublabel: short(f.sublabel, SUBLABEL_MAX) } : {}) };
 }
 
+/**
+ * A title cut to fit a key: the file extension goes, and a long title keeps the part before " - " or "(",
+ * so "Camera 1 - Wide" shows CAMERA 1 and "Logo bug.png" LOGO BUG.
+ */
+export function keyLabel(title: string): string {
+  let t = title.replace(/\.(mp4|mov|mxf|avi|mkv|wmv|m4v|mpg|mpeg|png|jpe?g|gif|bmp|tga|gtzip|gtxml|xaml|mp3|wav|m4a|aac|vmix)$/i, '').trim();
+  if ([...t].length > LABEL_MAX) {
+    const head = t.split(/\s+[-–—|:]\s+|\s*\(/)[0]!.trim();
+    if (head && [...head].length <= LABEL_MAX) t = head;
+  }
+  return t.toUpperCase();
+}
+
 const armedFace = { sublabel: 'PRESS AGAIN', background: ARMED, color: ARMED_FG };
 
 function keyFaces(ctx: C): KeySetParams[] {
@@ -320,7 +333,7 @@ function keyFaces(ctx: C): KeySetParams[] {
     const tally = v.tally[at] ?? 'off';
     faces.push({
       index: k,
-      label: (i.shortTitle || i.title).toUpperCase(),
+      label: keyLabel(i.shortTitle || i.title),
       sublabel: inputSub(i, tally),
       ...(tally === 'program' ? { background: PGM_BG, color: ON } : tally === 'preview' ? { background: PVW_BG, color: ON } : {})
     });
@@ -329,7 +342,7 @@ function keyFaces(ctx: C): KeySetParams[] {
   faces.push({
     index: L.ftb,
     label: 'FTB',
-    sublabel: s.fadeToBlack ? 'OUTPUT BLACK' : 'fade to black',
+    sublabel: s.fadeToBlack ? 'OUTPUT BLACK' : 'to black',
     ...(s.fadeToBlack ? { background: PGM_BG, color: ON } : {}),
     ...(armed === 'ftb' ? armedFace : {})
   });
