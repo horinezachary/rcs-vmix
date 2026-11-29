@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "computers": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "maxLength": 16 },
+          "host": { "type": "string", "maxLength": 253 },
+          "port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+          "label": { "type": "string", "maxLength": 40 }
+        },
+        "required": ["id", "host", "port", "label"],
+        "additionalProperties": false
+      }
+    },
+    "allowControls": { "type": "boolean" },
+    "fadeMs": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "readMs": { "type": "integer", "minimum": 250, "maximum": 5000 }
+  },
+  "required": ["computers", "allowControls", "fadeMs", "readMs"],
+  "additionalProperties": false
+}
